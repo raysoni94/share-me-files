@@ -1,13 +1,13 @@
-# share-me-files
+# Share-me-files
 free file sharing application backed by AWS S3, static website, files &amp; friends need to share videos.
 
-# Serverless File Upload with S3 Presigned URLs
+## Serverless File Upload with S3 Presigned URLs
 
 A small serverless project that lets anyone upload a file to Amazon S3 from a web page, **without needing an AWS account**. A static page calls a Lambda function, which returns a short-lived presigned URL. The browser then uploads the file directly to S3.
 
 > All resource names, URLs and IDs in this repository are placeholders (`<LIKE_THIS>`). Replace them with your own values.
 
-## Architecture
+### Architecture
 
 ```mermaid
 sequenceDiagram
@@ -30,7 +30,7 @@ sequenceDiagram
 | Upload bucket | Stores uploaded files (kept private) |
 | IAM execution role | Lets the Lambda sign `s3:PutObject` URLs |
 
-## Placeholders used
+### Placeholders used
 
 | Placeholder | Meaning |
 |---|---|
@@ -40,7 +40,7 @@ sequenceDiagram
 | `<FUNCTION_URL_ID>` | Unique ID in your Lambda Function URL |
 | `<SITE_ENDPOINT>` | Your S3 static website endpoint |
 
-## 1. Lambda function (Python 3.x)
+### 1. Lambda function (Python 3.x)
 
 Environment variables (all optional, defaults shown in code):
 `BUCKET_NAME`, `BUCKET_REGION`, `EXPIRES_IN`, `UPLOAD_PREFIX`
@@ -94,7 +94,7 @@ def lambda_handler(event, context):
 
 CORS headers are **not** set in the code. They are configured on the Function URL (see below), because setting them in both places causes duplicate headers and browser errors.
 
-### Lambda execution role
+#### Lambda execution role
 
 Attach this inline policy (plus the standard basic execution role for logs):
 
@@ -111,7 +111,7 @@ Attach this inline policy (plus the standard basic execution role for logs):
 }
 ```
 
-### Function URL
+#### Function URL
 
 - **Auth type:** `NONE` (public)
 - **CORS:** enabled
@@ -122,7 +122,7 @@ Attach this inline policy (plus the standard basic execution role for logs):
 Your URL will look like:
 `https://<FUNCTION_URL_ID>.lambda-url.<AWS_REGION>.on.aws/`
 
-## 2. Upload bucket CORS
+### 2. Upload bucket CORS
 
 Permissions → Cross-origin resource sharing (CORS) on `<UPLOAD_BUCKET>`:
 
@@ -140,7 +140,7 @@ Permissions → Cross-origin resource sharing (CORS) on `<UPLOAD_BUCKET>`:
 
 Keep **Block Public Access** turned on for this bucket. Presigned URLs work with it enabled.
 
-## 3. Static website (`index.html`)
+### 3. Static website (`index.html`)
 
 Host this in `<SITE_BUCKET>` with static website hosting enabled. That bucket needs a public-read policy for its objects:
 
@@ -219,7 +219,7 @@ Minimal page:
 </html>
 ```
 
-## Testing
+### Testing
 
 1. Open `https://<FUNCTION_URL_ID>.lambda-url.<AWS_REGION>.on.aws/?filename=test.txt` in a browser. You should get JSON containing `upload_url`.
 2. Open the static site, choose a file and press Upload.
@@ -231,7 +231,7 @@ Command-line check of a presigned URL (must be a `PUT`, never opened in a browse
 curl -X PUT -T "test.txt" "<UPLOAD_URL>"
 ```
 
-## Troubleshooting
+### Troubleshooting
 
 | Symptom | Likely cause |
 |---|---|
@@ -242,7 +242,7 @@ curl -X PUT -T "test.txt" "<UPLOAD_URL>"
 | CORS error on the `PUT` | Upload bucket CORS missing or origin does not match the site |
 | `{"Message":"Forbidden"}` from the Function URL | Auth type not `NONE`, or the resource-based policy statements are missing |
 
-## Security notes
+### Security notes
 
 - **Anyone with the page can request upload links.** Add rate limiting, a shared secret header checked in the Lambda, or Cognito/IAM auth if the page is not just a short-lived demo.
 - Keep expiry short (`EXPIRES_IN`) and restrict the role to a single prefix.
@@ -250,12 +250,12 @@ curl -X PUT -T "test.txt" "<UPLOAD_URL>"
 - Never commit access keys, session tokens or real bucket names. Remove them from pasted error messages before sharing.
 - Presigned URLs carry the permissions of whichever identity signed them, so avoid over-broad roles.
 
-## Limitations
+### Limitations
 
 - Single `PUT` upload, maximum **5 GB**. Larger files need presigned multipart uploads.
 - The static website endpoint is HTTP only. Put CloudFront in front for HTTPS.
 
-## Possible improvements
+### Possible improvements
 
 - Multipart upload for very large files
 - CloudFront + custom domain for the page
