@@ -1,5 +1,5 @@
 # Share-me-files
-Free file sharing application backed by AWS S3, static website, files &amp; friends need to share videos.
+Free file sharing application backed by AWS S3, static website, files &amp; friends who need to share videos.
 
 ## Serverless File Upload with S3 Presigned URLs
 
